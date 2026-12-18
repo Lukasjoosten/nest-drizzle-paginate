@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Nest 11, Drizzle 0.45
+            install: ''
+          - name: Nest 12
+            install: '@nestjs/common@12 @nestjs/core@12 @nestjs/testing@12 @nestjs/platform-express@12 @nestjs/swagger@12'
+          - name: Drizzle 0.44
+            install: 'drizzle-orm@0.44'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - if: matrix.install != ''
+        run: npm install --no-save ${{ matrix.install }}
+      - run: npm run check
+      - run: npm run check:package
