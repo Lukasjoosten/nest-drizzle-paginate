@@ -1,0 +1,81 @@
+{
+  "name": "nest-drizzle-paginate",
+  "version": "0.0.0",
+  "description": "Pagination, sorting and search for NestJS with Drizzle ORM. One call per list endpoint, with validated query params and a capped limit.",
+  "license": "MIT",
+  "author": "Lukas Joosten",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lukasjoosten/nest-drizzle-paginate.git"
+  },
+  "homepage": "https://github.com/Lukasjoosten/nest-drizzle-paginate#readme",
+  "bugs": {
+    "url": "https://github.com/Lukasjoosten/nest-drizzle-paginate/issues"
+  },
+  "keywords": [
+    "nestjs",
+    "drizzle",
+    "drizzle-orm",
+    "pagination",
+    "paginate",
+    "postgres",
+    "swagger"
+  ],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./swagger": {
+      "types": "./dist/swagger.d.ts",
+      "default": "./dist/swagger.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "swagger": [
+        "dist/swagger.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^11.0.0 || ^12.0.0",
+    "@nestjs/swagger": "^11.0.0 || ^12.0.0",
+    "drizzle-orm": ">=0.44.0 <1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@nestjs/swagger": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@nestjs/common": "11.2.5",
+    "@nestjs/core": "11.2.5",
+    "@nestjs/platform-express": "11.2.5",
+    "@nestjs/swagger": "11.4.7",
+    "@nestjs/testing": "11.2.5",
+    "@types/node": "24.19.5",
+    "drizzle-orm": "0.45.4",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
