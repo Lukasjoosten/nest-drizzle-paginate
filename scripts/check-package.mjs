@@ -90,9 +90,9 @@ try {
     run('node run.cjs', withoutSwagger)
     run('node run.mjs', withoutSwagger)
   })
-  check('package contains only dist, README, LICENSE and package.json', () => {
+  check('package contains only dist, src, README, LICENSE and package.json', () => {
     const files = JSON.parse(run('npm pack --dry-run --json', root))[0].files.map((f) => f.path)
-    const unexpected = files.filter((f) => !/^(dist\/|README\.md$|LICENSE$|package\.json$)/.test(f))
+    const unexpected = files.filter((f) => !/^(dist\/|src\/|README\.md$|LICENSE$|package\.json$)/.test(f))
     if (unexpected.length > 0) throw new Error(`unexpected files: ${unexpected.join(', ')}`)
   })
 } finally {

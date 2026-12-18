@@ -17,4 +17,7 @@ Then, on npmjs.com, open the package settings and add a trusted publisher: GitHu
 
 1. In the pull request with your change, run `npm run changeset` and describe it. Pick `patch`, `minor` or `major`.
 2. Merge it. The release workflow opens a "chore: release" pull request that bumps the version and updates `CHANGELOG.md`.
-3. Merge that one. The workflow publishes to npm, with provenance and without a token.
+3. Merge that one. The workflow stages the new version on npm, with provenance and without a token.
+4. Approve it on npmjs.com (the package's Staged Packages tab) or with `npm stage approve <stage-id>`. npm asks for your security key, and only then does the version go live.
+
+The trusted publisher only allows `npm stage publish`, so nothing reaches npm without that approval.

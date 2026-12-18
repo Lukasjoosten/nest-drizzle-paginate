@@ -4,6 +4,10 @@ Pagination, sorting and search for NestJS with Drizzle ORM. One call per list en
 
 Without it, every list endpoint does the same thing by hand: parse `page` and `limit`, work out the offset, write the same `where` and joins twice (once for the data, once for the count), map which columns you can sort on, and build the response. And it's easy to forget a maximum on `limit`, or to turn `?page=abc` into a 500.
 
+```sh
+npm install nest-drizzle-paginate
+```
+
 ```ts
 import { definePagination, paginate, type PaginateParams } from 'nest-drizzle-paginate'
 
