@@ -1,0 +1,100 @@
+import 'reflect-metadata'
+import { Controller, Get, Query, type INestApplication } from '@nestjs/common'
+import { ApiProperty, DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { Test } from '@nestjs/testing'
+import { eq } from 'drizzle-orm'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { definePagination, paginate, type PaginateParams } from '../src'
+import { ApiPaginatedResponse, ApiPaginationQuery } from '../src/swagger'
+import { createDb, guests, type Db } from './db'
+
+class GuestDto {
+  @ApiProperty() id!: number
+  @ApiProperty() firstName!: string
+  @ApiProperty() lastName!: string
+}
+
+const guestPagination = definePagination({
+  sortable: { lastName: guests.lastName, firstName: guests.firstName },
+  defaultSort: ['lastName', 'asc'],
+  searchable: [guests.firstName, guests.lastName],
+  maxLimit: 50,
+})
+
+let db: Db
+
+@Controller('events/1/guests')
+class GuestsController {
+  @Get()
+  @ApiPaginationQuery(guestPagination)
+  @ApiPaginatedResponse(GuestDto)
+  list(@Query() query: PaginateParams) {
+    return paginate(db, query, {
+      ...guestPagination,
+      where: eq(guests.eventId, 1),
+      query: (where) =>
+        db
+          .select({ id: guests.id, firstName: guests.firstName, lastName: guests.lastName })
+          .from(guests)
+          .where(where),
+    })
+  }
+}
+
+let app: INestApplication
+let base: string
+
+beforeAll(async () => {
+  db = await createDb()
+  const moduleRef = await Test.createTestingModule({ controllers: [GuestsController] }).compile()
+  app = moduleRef.createNestApplication({ logger: false })
+  await app.listen(0)
+  base = await app.getUrl()
+})
+
+afterAll(async () => {
+  await app.close()
+})
+
+const get = async (path: string) => {
+  const res = await fetch(`${base.replace('[::1]', 'localhost')}${path}`)
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> }
+}
+
+describe('through a Nest controller', () => {
+  it('pages, sorts and searches from the query string', async () => {
+    const { status, body } = await get('/events/1/guests?page=1&limit=2&sortBy=firstName&sortOrder=desc&search=a')
+    expect(status).toBe(200)
+    expect(body).toEqual({
+      data: [
+        { id: 11, firstName: 'Kato', lastName: '100% Vlaams' },
+        { id: 10, firstName: 'Jonas', lastName: 'De Smet' },
+      ],
+      total: 9,
+      page: 1,
+      limit: 2,
+      totalPages: 5,
+    })
+  })
+
+  it('answers a bad parameter with a 400 that says what is wrong', async () => {
+    const { status, body } = await get('/events/1/guests?page=abc')
+    expect(status).toBe(400)
+    expect(body).toMatchObject({ statusCode: 400, message: 'page must be a whole number of 1 or more' })
+  })
+
+  it('documents the query and the response in OpenAPI', () => {
+    const document = SwaggerModule.createDocument(app, new DocumentBuilder().build())
+    const operation = document.paths['/events/1/guests']!.get!
+
+    const params = Object.fromEntries((operation.parameters as { name: string; schema: object }[]).map((p) => [p.name, p.schema]))
+    expect(Object.keys(params).sort()).toEqual(['limit', 'page', 'search', 'sortBy', 'sortOrder'])
+    expect(params.limit).toMatchObject({ maximum: 50, default: 20 })
+    expect(params.sortBy).toMatchObject({ enum: ['lastName', 'firstName'] })
+
+    const schema = (operation.responses['200'] as { content: Record<string, { schema: any }> }).content['application/json']!.schema
+    expect(schema.properties.data).toEqual({ type: 'array', items: { $ref: '#/components/schemas/GuestDto' } })
+    expect(schema.required).toEqual(['data', 'total', 'page', 'limit', 'totalPages'])
+    expect(document.components?.schemas?.GuestDto).toBeDefined()
+  })
+})
