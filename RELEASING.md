@@ -1,0 +1,20 @@
+# Releasing
+
+## First release (once, by hand)
+
+npm only lets you set up trusted publishing for a package that already exists, so 0.1.0 goes out from your machine:
+
+```sh
+npm login
+npm publish
+```
+
+`prepublishOnly` runs the typecheck, the tests and the build first.
+
+Then, on npmjs.com, open the package settings and add a trusted publisher: GitHub Actions, repository `Lukasjoosten/nest-drizzle-paginate`, workflow `release.yml`. In the GitHub repository, set the variable `RELEASE_ENABLED` to `true` (Settings, Secrets and variables, Actions, Variables), and allow GitHub Actions to create pull requests (Settings, Actions, General).
+
+## Every release after that
+
+1. In the pull request with your change, run `npm run changeset` and describe it. Pick `patch`, `minor` or `major`.
+2. Merge it. The release workflow opens a "chore: release" pull request that bumps the version and updates `CHANGELOG.md`.
+3. Merge that one. The workflow publishes to npm, with provenance and without a token.

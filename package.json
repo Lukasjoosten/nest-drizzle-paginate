@@ -1,6 +1,6 @@
 {
   "name": "nest-drizzle-paginate",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Pagination, sorting and search for NestJS with Drizzle ORM. One call per list endpoint, with validated query params and a capped limit.",
   "license": "MIT",
   "author": "Lukas Joosten",
@@ -48,11 +48,18 @@
   "engines": {
     "node": ">=20"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "check:package": "node scripts/check-package.mjs",
+    "changeset": "changeset",
+    "release": "npm run build && changeset publish",
+    "prepublishOnly": "npm run check && npm run build"
   },
   "peerDependencies": {
     "@nestjs/common": "^11.0.0 || ^12.0.0",
@@ -65,6 +72,7 @@
     }
   },
   "devDependencies": {
+    "@changesets/cli": "3.2.0",
     "@electric-sql/pglite": "0.6.3",
     "@nestjs/common": "11.2.5",
     "@nestjs/core": "11.2.5",
