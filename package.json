@@ -1,6 +1,6 @@
 {
   "name": "nest-drizzle-paginate",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Pagination, sorting and search for NestJS with Drizzle ORM (Postgres, MySQL, SQLite). One call per list endpoint, with validated query params and a capped limit.",
   "license": "MIT",
   "author": "Lukas Joosten",
