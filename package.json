@@ -86,7 +86,7 @@
     "@nestjs/swagger": "11.4.8",
     "@nestjs/testing": "11.2.5",
     "@types/better-sqlite3": "9.6.0",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",
     "mysql2": "3.27.0",
