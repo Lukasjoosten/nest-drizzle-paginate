@@ -2,6 +2,8 @@
 
 Pagination, sorting and search for NestJS with Drizzle ORM. One call per list endpoint.
 
+Works with every Drizzle dialect: Postgres, MySQL and SQLite (including libSQL/Turso).
+
 Without it, every list endpoint does the same thing by hand: parse `page` and `limit`, work out the offset, write the same `where` and joins twice (once for the data, once for the count), map which columns you can sort on, and build the response. And it's easy to forget a maximum on `limit`, or to turn `?page=abc` into a 500.
 
 ```sh
@@ -51,7 +53,7 @@ list(@Param('eventId') eventId: number, @Query() query: PaginateParams) {
 - **Checks the query.** `page` and `limit` must be whole numbers of 1 or more, `limit` is capped at `maxLimit`, and `sortBy` must be one of your `sortable` keys. Anything else is a 400 that says what's wrong.
 - **Counts the same query.** The count wraps your own query as a subquery, joins and all, so `total` always matches the rows you get back.
 - **Sorts on anything.** A column or a SQL expression, plus tie-breakers so rows with the same value keep a stable order across pages.
-- **Searches safely.** `search` becomes `ilike` on each `searchable` column, with `%` and `_` treated as plain text.
+- **Searches safely.** `search` matches each `searchable` column case-insensitively (`lower(col) like …`), with `%` and `_` treated as plain text. The same on Postgres, MySQL and SQLite.
 
 `query` is a function, not a query, because Drizzle changes a query in place when you add `limit` or `orderBy`. The package calls it twice: once for the page, once for the count.
 
@@ -77,11 +79,16 @@ list(...) {}
 | `sortable` | Keys you can sort on, each a column or SQL expression. |
 | `defaultSort` | `[key, 'asc' \| 'desc']`, used when there's no `sortBy`. |
 | `tieBreakers` | Extra `orderBy` after the main sort. |
-| `searchable` | Columns matched with `ilike` when there's a `search`. |
+| `searchable` | Columns matched case-insensitively when there's a `search`. |
 | `map(row)` | Turns each row into what you return. |
 | `defaultLimit`, `maxLimit` | Default 20 and 100. |
 
-Postgres only for now. Needs `drizzle-orm` 0.44 or newer and NestJS 11 or 12.
+Needs `drizzle-orm` 0.44 or newer and NestJS 11 or 12.
+
+## Known limitations
+
+- **SQLite's `lower()` only folds ASCII.** On SQLite, searching `ZOË` doesn't find `Zoë` (on Postgres and MySQL it does). If you need that, pass your own `SQL` expression in `searchable`.
+- **Search doesn't use an index.** `lower(col) like '%…%'` can't use a plain index, just like `ilike` couldn't. For large tables, use a functional index or full-text search.
 
 ## License
 

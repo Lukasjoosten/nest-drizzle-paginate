@@ -1,5 +1,4 @@
-import { and, asc, count, desc, ilike, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
-import type { PgColumn, PgDatabase, PgSelect } from 'drizzle-orm/pg-core'
+import { and, asc, count, desc, or, sql, type Column, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { parseParams, type PaginateParams, type SortOrder } from './params'
 
 export interface Paginated<T> {
@@ -14,7 +13,7 @@ export interface PaginateConfig<TSort extends string = string> {
   sortable: Readonly<Record<TSort, SQLWrapper>>
   defaultSort: readonly [NoInfer<TSort>, SortOrder]
   tieBreakers?: readonly SQL[]
-  searchable?: readonly (PgColumn | SQL)[]
+  searchable?: readonly (Column | SQL)[]
   defaultLimit?: number
   maxLimit?: number
   maxSearchLength?: number
@@ -24,7 +23,18 @@ export function definePagination<const TSort extends string>(config: PaginateCon
   return config
 }
 
-type SelectQuery = PromiseLike<unknown[]> & { $dynamic(): PgSelect }
+/** What paginate uses of a dynamic select. PgSelect, MySqlSelect and SQLiteSelect all have it. */
+interface DynamicSelect {
+  orderBy(...columns: any[]): { limit(n: number): { offset(n: number): PromiseLike<unknown[]> } }
+  as(alias: string): any
+}
+
+type SelectQuery = PromiseLike<unknown[]> & { $dynamic(): DynamicSelect }
+
+/** Any Drizzle database (Postgres, MySQL, SQLite). Only `select` is used. */
+export interface DrizzleDatabase {
+  select(fields: { total: SQL<number> }): { from(source: any): PromiseLike<Record<string, unknown>[]> }
+}
 
 export interface PaginateOptions<TSort extends string, TQuery extends SelectQuery, TOut>
   extends PaginateConfig<TSort> {
@@ -38,12 +48,23 @@ type Row<TQuery> = TQuery extends PromiseLike<(infer R)[]> ? R : never
 export const DEFAULT_LIMIT = 20
 export const DEFAULT_MAX_LIMIT = 100
 
+// `!` instead of `\`: a backslash in a SQL string literal means something else in MySQL
+// than in Postgres and SQLite, and SQLite's LIKE has no escape character by default.
+// `!` with an explicit `escape '!'` means the same in all three.
+const LIKE_ESCAPE = '!'
+
 function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`)
+  return value.replace(/[!%_]/g, (c) => `${LIKE_ESCAPE}${c}`)
+}
+
+/** Case-insensitive "contains" that works the same in Postgres, MySQL and SQLite. */
+function containsIgnoreCase(column: Column | SQL, search: string): SQL {
+  const pattern = `%${escapeLike(search.toLowerCase())}%`
+  return sql`lower(${column}) like ${pattern} escape ${sql.raw(`'${LIKE_ESCAPE}'`)}`
 }
 
 export async function paginate<TSort extends string, TQuery extends SelectQuery, TOut = Row<TQuery>>(
-  db: PgDatabase<any, any, any>,
+  db: DrizzleDatabase,
   params: PaginateParams,
   options: PaginateOptions<TSort, TQuery, TOut>,
 ): Promise<Paginated<TOut>> {
@@ -59,7 +80,7 @@ export async function paginate<TSort extends string, TQuery extends SelectQuery,
   const searchable = options.searchable ?? []
   const search =
     parsed.search && searchable.length > 0
-      ? or(...searchable.map((column) => ilike(column, `%${escapeLike(parsed.search!)}%`)))
+      ? or(...searchable.map((column) => containsIgnoreCase(column, parsed.search!)))
       : undefined
   const where = and(options.where, search)
 
