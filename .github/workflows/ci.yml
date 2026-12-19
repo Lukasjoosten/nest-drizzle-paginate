@@ -22,6 +22,20 @@ jobs:
             install: '@nestjs/common@12 @nestjs/core@12 @nestjs/testing@12 @nestjs/platform-express@12 @nestjs/swagger@12'
           - name: Drizzle 0.44
             install: 'drizzle-orm@0.44'
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      # MySQL 8.4 uses caching_sha2_password: a client's first login over plain TCP needs the
+      # server's RSA key, which mysql2 only fetches when allowed. Fine for a local CI container.
+      MYSQL_URL: mysql://root:root@127.0.0.1:3306/test?allowPublicKeyRetrieval=true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
