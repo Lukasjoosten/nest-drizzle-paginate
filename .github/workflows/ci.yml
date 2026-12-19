@@ -33,7 +33,9 @@ jobs:
           --health-cmd="mysqladmin ping -proot"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      MYSQL_URL: mysql://root:root@127.0.0.1:3306/test
+      # MySQL 8.4 uses caching_sha2_password: a client's first login over plain TCP needs the
+      # server's RSA key, which mysql2 only fetches when allowed. Fine for a local CI container.
+      MYSQL_URL: mysql://root:root@127.0.0.1:3306/test?allowPublicKeyRetrieval=true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
