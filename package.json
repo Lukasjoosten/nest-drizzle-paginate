@@ -81,7 +81,7 @@
     "@electric-sql/pglite": "0.6.3",
     "@libsql/client": "0.18.0",
     "@nestjs/common": "11.2.5",
-    "@nestjs/core": "11.2.5",
+    "@nestjs/core": "12.7.1",
     "@nestjs/platform-express": "11.2.14",
     "@nestjs/swagger": "11.4.8",
     "@nestjs/testing": "11.2.5",
