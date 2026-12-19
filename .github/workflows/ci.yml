@@ -37,8 +37,8 @@ jobs:
       # server's RSA key, which mysql2 only fetches when allowed. Fine for a local CI container.
       MYSQL_URL: mysql://root:root@127.0.0.1:3306/test?allowPublicKeyRetrieval=true
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
