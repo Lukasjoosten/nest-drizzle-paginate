@@ -27,3 +27,10 @@ updates:
       # drizzle-orm 1.0 is outside the peer range (<1.0.0); supporting it is a change by hand.
       - dependency-name: drizzle-orm
         update-types: ['version-update:semver-major']
+      # The package supports Node 20 and up: newer Node types would let code use APIs Node 20 lacks.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # A new TypeScript major needs NestJS to support it and may drop options the package
+      # check uses (TypeScript 7 removed moduleResolution=node10), so it's a change by hand.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
