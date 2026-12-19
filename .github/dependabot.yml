@@ -19,3 +19,11 @@ updates:
     groups:
       dev-dependencies:
         update-types: [minor, patch]
+    ignore:
+      # The dev dependencies stay on NestJS 11, the lowest version the package supports. The
+      # "Nest 12" CI job installs the latest NestJS 12 itself, so both majors stay tested.
+      - dependency-name: '@nestjs/*'
+        update-types: ['version-update:semver-major']
+      # drizzle-orm 1.0 is outside the peer range (<1.0.0); supporting it is a change by hand.
+      - dependency-name: drizzle-orm
+        update-types: ['version-update:semver-major']
