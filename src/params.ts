@@ -64,5 +64,10 @@ export function parseParams<TSort extends string>(
     throw new BadRequestException(`search can be at most ${options.maxSearchLength} characters`)
   }
 
+  // Postgres can't store a NUL character in text and rejects it with an error.
+  if (search?.includes('\0')) {
+    throw new BadRequestException("search can't contain a NUL character")
+  }
+
   return { page, limit, sortBy: sortBy as TSort, sortOrder, search }
 }
