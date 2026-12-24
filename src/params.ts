@@ -10,6 +10,11 @@ export interface PaginateParams {
   search?: string | undefined
 }
 
+/** PaginateParams with filters: `filter.<key>`, repeated for "one of these". */
+export interface PaginateFilterParams extends PaginateParams {
+  [filter: `filter.${string}`]: unknown
+}
+
 export interface ParsedParams<TSort extends string> {
   page: number
   limit: number
