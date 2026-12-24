@@ -84,6 +84,7 @@ describe('rejected params', () => {
     [{ sortBy: 'password' }, 'sortBy must be one of: lastName, firstName, group, rsvpStatus, invited'],
     [{ sortOrder: 'sideways' }, 'sortOrder must be asc or desc'],
     [{ search: 'x'.repeat(201) }, 'search can be at most 200 characters'],
+    [{ search: 'a\0b' }, "search can't contain a NUL character"],
   ])('%j', async (params, message) => {
     const result = guestList(params)
     await expect(result).rejects.toBeInstanceOf(BadRequestException)

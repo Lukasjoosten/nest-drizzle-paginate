@@ -18,6 +18,7 @@ const guestPagination = definePagination({
   sortable: { lastName: guests.lastName, firstName: guests.firstName },
   defaultSort: ['lastName', 'asc'],
   searchable: [guests.firstName, guests.lastName],
+  filterable: { group: guests.group, id: guests.id },
   maxLimit: 50,
 })
 
@@ -77,6 +78,15 @@ describe('through a Nest controller', () => {
     })
   })
 
+  it('filters from the query string, repeated for any of several values', async () => {
+    const one = await get('/events/1/guests?filter.group=Work')
+    expect(one.body).toMatchObject({ total: 3 })
+    const two = await get('/events/1/guests?filter.group=Work&filter.group=Family')
+    expect(two.body).toMatchObject({ total: 6 })
+    const bad = await get('/events/1/guests?filter.id=abc')
+    expect(bad).toMatchObject({ status: 400, body: { message: 'filter.id must be a whole number in range' } })
+  })
+
   it('answers a bad parameter with a 400 that says what is wrong', async () => {
     const { status, body } = await get('/events/1/guests?page=abc')
     expect(status).toBe(400)
@@ -88,7 +98,8 @@ describe('through a Nest controller', () => {
     const operation = document.paths['/events/1/guests']!.get!
 
     const params = Object.fromEntries((operation.parameters as { name: string; schema: object }[]).map((p) => [p.name, p.schema]))
-    expect(Object.keys(params).sort()).toEqual(['limit', 'page', 'search', 'sortBy', 'sortOrder'])
+    expect(Object.keys(params).sort()).toEqual(['filter.group', 'filter.id', 'limit', 'page', 'search', 'sortBy', 'sortOrder'])
+    expect(params['filter.id']).toEqual({ type: 'array', items: { type: 'integer' } })
     expect(params.limit).toMatchObject({ maximum: 50, default: 20 })
     expect(params.sortBy).toMatchObject({ enum: ['lastName', 'firstName'] })
 

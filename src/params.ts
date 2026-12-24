@@ -10,6 +10,11 @@ export interface PaginateParams {
   search?: string | undefined
 }
 
+/** PaginateParams with filters: `filter.<key>`, repeated for "one of these". */
+export interface PaginateFilterParams extends PaginateParams {
+  [filter: `filter.${string}`]: unknown
+}
+
 export interface ParsedParams<TSort extends string> {
   page: number
   limit: number
@@ -57,6 +62,11 @@ export function parseParams<TSort extends string>(
   const search = params.search?.trim() || undefined
   if (search && search.length > options.maxSearchLength) {
     throw new BadRequestException(`search can be at most ${options.maxSearchLength} characters`)
+  }
+
+  // Postgres can't store a NUL character in text and rejects it with an error.
+  if (search?.includes('\0')) {
+    throw new BadRequestException("search can't contain a NUL character")
   }
 
   return { page, limit, sortBy: sortBy as TSort, sortOrder, search }
