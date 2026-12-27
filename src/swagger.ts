@@ -40,14 +40,13 @@ export function ApiPaginationQuery(config: PaginateConfig) {
   if (config.searchable && config.searchable.length > 0) {
     decorators.push(ApiQuery({ name: 'search', required: false, type: String }))
   }
-  for (const { name, items } of describeFilters(config.filterable ?? {})) {
+  for (const { name, schema, repeat, description } of describeFilters(config.filterable ?? {})) {
     decorators.push(
       ApiQuery({
         name,
         required: false,
-        description: 'Repeat it to match any of several values.',
-        explode: true,
-        schema: { type: 'array', items },
+        description,
+        ...(repeat ? { explode: true, schema: { type: 'array', items: schema } } : { schema }),
       }),
     )
   }

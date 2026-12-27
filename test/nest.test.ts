@@ -18,7 +18,7 @@ const guestPagination = definePagination({
   sortable: { lastName: guests.lastName, firstName: guests.firstName },
   defaultSort: ['lastName', 'asc'],
   searchable: [guests.firstName, guests.lastName],
-  filterable: { group: guests.group, id: guests.id },
+  filterable: { group: guests.group, id: guests.id, invitedAt: guests.invitedAt },
   maxLimit: 50,
 })
 
@@ -87,6 +87,15 @@ describe('through a Nest controller', () => {
     expect(bad).toMatchObject({ status: 400, body: { message: 'filter.id must be a whole number in range' } })
   })
 
+  it('filters on a range from the query string', async () => {
+    const days = await get('/events/1/guests?filter.invitedAt.gte=2026-06-02&filter.invitedAt.lte=2026-06-05')
+    expect(days.body).toMatchObject({ total: 3 })
+    const time = await get(`/events/1/guests?filter.invitedAt.lt=${encodeURIComponent('2026-06-03T02:00:00+02:00')}`)
+    expect(time.body).toMatchObject({ total: 1 })
+    const twice = await get('/events/1/guests?filter.id.gte=1&filter.id.gte=2')
+    expect(twice).toMatchObject({ status: 400, body: { message: 'filter.id.gte can only be given once' } })
+  })
+
   it('answers a bad parameter with a 400 that says what is wrong', async () => {
     const { status, body } = await get('/events/1/guests?page=abc')
     expect(status).toBe(400)
@@ -107,7 +116,11 @@ describe('through a Nest controller', () => {
     const operation = document.paths['/events/1/guests']!.get!
 
     const params = Object.fromEntries((operation.parameters as { name: string; schema: object }[]).map((p) => [p.name, p.schema]))
-    expect(Object.keys(params).sort()).toEqual(['filter.group', 'filter.id', 'limit', 'page', 'search', 'sortBy', 'sortOrder'])
+    const ranges = (key: string) => ['gt', 'gte', 'lt', 'lte'].map((operator) => `filter.${key}.${operator}`)
+    expect(Object.keys(params).sort()).toEqual(
+      ['filter.group', 'filter.id', ...ranges('id'), ...ranges('invitedAt'), 'limit', 'page', 'search', 'sortBy', 'sortOrder'],
+    )
+    expect(params['filter.id.gte']).toEqual({ type: 'integer' })
     expect(params['filter.id']).toEqual({ type: 'array', items: { type: 'integer' } })
     expect(params.limit).toMatchObject({ maximum: 50, default: 20 })
     expect(params.sortBy).toMatchObject({ enum: ['lastName', 'firstName'] })
