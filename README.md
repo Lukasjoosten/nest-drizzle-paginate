@@ -1,6 +1,6 @@
 # nest-drizzle-paginate
 
-Pagination, sorting and search for NestJS with Drizzle ORM. One call per list endpoint.
+Pagination, sorting, filtering and search for NestJS with Drizzle ORM. One call per list endpoint.
 
 Works with every Drizzle dialect: Postgres, MySQL and SQLite (including libSQL/Turso).
 
