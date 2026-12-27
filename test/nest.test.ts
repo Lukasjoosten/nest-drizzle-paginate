@@ -93,6 +93,15 @@ describe('through a Nest controller', () => {
     expect(body).toMatchObject({ statusCode: 400, message: 'page must be a whole number of 1 or more' })
   })
 
+  it.each(['page=1&page=2', 'limit=5&limit=6', 'sortBy=lastName&sortBy=firstName', 'sortOrder=asc&sortOrder=desc', 'search=a&search=b'])(
+    'answers a repeated parameter with a 400: ?%s',
+    async (query) => {
+      const { status, body } = await get(`/events/1/guests?${query}`)
+      expect(status).toBe(400)
+      expect(body).toMatchObject({ message: `${query.split('=')[0]} can only be given once` })
+    },
+  )
+
   it('documents the query and the response in OpenAPI', () => {
     const document = SwaggerModule.createDocument(app, new DocumentBuilder().build())
     const operation = document.paths['/events/1/guests']!.get!

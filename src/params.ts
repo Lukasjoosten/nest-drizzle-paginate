@@ -31,6 +31,8 @@ export interface ParseOptions<TSort extends string> {
   maxSearchLength: number
 }
 
+const SINGLE_PARAMS = ['page', 'limit', 'sortBy', 'sortOrder', 'search'] as const
+
 function positiveInt(name: string, value: number | string | undefined, fallback: number): number {
   if (value === undefined || value === '') return fallback
   const n = typeof value === 'number' ? value : /^\d+$/.test(value.trim()) ? Number(value) : NaN
@@ -44,6 +46,13 @@ export function parseParams<TSort extends string>(
   params: PaginateParams,
   options: ParseOptions<TSort>,
 ): ParsedParams<TSort> {
+  // The types say string, but a query string can hold anything: ?page=1&page=2 arrives as an array.
+  for (const name of SINGLE_PARAMS) {
+    const value: unknown = params[name]
+    if (Array.isArray(value)) throw new BadRequestException(`${name} can only be given once`)
+    if (typeof value === 'object' && value !== null) throw new BadRequestException(`${name} must be a single value`)
+  }
+
   const page = positiveInt('page', params.page, 1)
   const limit = Math.min(positiveInt('limit', params.limit, options.defaultLimit), options.maxLimit)
 
