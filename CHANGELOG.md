@@ -1,5 +1,18 @@
 # nest-drizzle-paginate
 
+## 0.3.0
+
+### Minor Changes
+
+- 7496066: Filters: list the columns people can filter on in `filterable`, and `?filter.status=yes` keeps the rows that match. Repeat it (`?filter.status=yes&filter.status=no`) to match any of several values. Works on text, enum, number, boolean, UUID and date columns, and on SQL expressions that give text. A wrong value or an unknown filter is a 400, and `ApiPaginationQuery` documents each filter.
+  
+  Without `filterable`, nothing changes.
+
+### Patch Changes
+
+- cbd0865: Repeating `page`, `limit`, `sortOrder` or `search` (`?page=1&page=2`) is now a 400 that says so. It was a TypeError, so a 500.
+- 5dd05df: A search with a NUL character (`?search=%00`) is now a 400. On Postgres it was a database error, so a 500.
+
 ## 0.2.0
 
 ### Minor Changes
