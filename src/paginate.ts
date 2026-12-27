@@ -1,5 +1,6 @@
 import { and, asc, count, desc, or, sql, type Column, type SQL, type SQLWrapper } from 'drizzle-orm'
-import { parseParams, type PaginateParams, type SortOrder } from './params'
+import { checkFilterable, parseFilters, type Filterable } from './filters'
+import { parseParams, type PaginateFilterParams, type PaginateParams, type SortOrder } from './params'
 
 export interface Paginated<T> {
   data: T[]
@@ -14,12 +15,14 @@ export interface PaginateConfig<TSort extends string = string> {
   defaultSort: readonly [NoInfer<TSort>, SortOrder]
   tieBreakers?: readonly SQL[]
   searchable?: readonly (Column | SQL)[]
+  filterable?: Filterable
   defaultLimit?: number
   maxLimit?: number
   maxSearchLength?: number
 }
 
 export function definePagination<const TSort extends string>(config: PaginateConfig<TSort>): PaginateConfig<TSort> {
+  if (config.filterable) checkFilterable(config.filterable)
   return config
 }
 
@@ -65,7 +68,7 @@ function containsIgnoreCase(column: Column | SQL, search: string): SQL {
 
 export async function paginate<TSort extends string, TQuery extends SelectQuery, TOut = Row<TQuery>>(
   db: DrizzleDatabase,
-  params: PaginateParams,
+  params: PaginateParams | PaginateFilterParams,
   options: PaginateOptions<TSort, TQuery, TOut>,
 ): Promise<Paginated<TOut>> {
   const sortable = options.sortable as Record<string, SQLWrapper>
@@ -82,7 +85,9 @@ export async function paginate<TSort extends string, TQuery extends SelectQuery,
     parsed.search && searchable.length > 0
       ? or(...searchable.map((column) => containsIgnoreCase(column, parsed.search!)))
       : undefined
-  const where = and(options.where, search)
+  // Without `filterable`, filter.* params are left alone: the app may handle them itself.
+  const filters = options.filterable ? parseFilters(params, options.filterable) : []
+  const where = and(options.where, search, ...filters)
 
   const direction = parsed.sortOrder === 'desc' ? desc : asc
   const sortExpression = sortable[parsed.sortBy]!

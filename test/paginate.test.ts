@@ -84,10 +84,21 @@ describe('rejected params', () => {
     [{ sortBy: 'password' }, 'sortBy must be one of: lastName, firstName, group, rsvpStatus, invited'],
     [{ sortOrder: 'sideways' }, 'sortOrder must be asc or desc'],
     [{ search: 'x'.repeat(201) }, 'search can be at most 200 characters'],
+    [{ search: 'a\0b' }, "search can't contain a NUL character"],
   ])('%j', async (params, message) => {
     const result = guestList(params)
     await expect(result).rejects.toBeInstanceOf(BadRequestException)
     await expect(result).rejects.toThrow(message)
+  })
+
+  // Query parsers give an array for ?page=1&page=2 and can give an object for ?page[a]=1.
+  it.each(['page', 'limit', 'sortBy', 'sortOrder', 'search'])('%s given twice or as an object', async (name) => {
+    const twice = guestList({ [name]: ['1', '2'] })
+    await expect(twice).rejects.toBeInstanceOf(BadRequestException)
+    await expect(twice).rejects.toThrow(`${name} can only be given once`)
+    const nested = guestList({ [name]: { a: '1' } })
+    await expect(nested).rejects.toBeInstanceOf(BadRequestException)
+    await expect(nested).rejects.toThrow(`${name} must be a single value`)
   })
 })
 
